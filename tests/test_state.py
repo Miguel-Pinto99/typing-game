@@ -59,7 +59,7 @@ def test_finish_shows_the_results_and_saves_the_best(state):
     GameState.finish_game.fn(state, report(state))
     assert state.phase == "finished"
     assert (state.wpm, state.accuracy_text, state.words_done) == (30, "90%", 2)
-    assert state.slowest[0] == {"word": "ox", "time_taken": "0.80s"}
+    assert state.slowest[0] == {"word": "ox", "time_taken": "0.40s"}
     assert [row["word"] for row in state.all_words] == ["cat", "ox"]
     assert state.chart.startswith("M0.0 ")
     assert state.chart_top == 60

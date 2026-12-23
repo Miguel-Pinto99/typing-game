@@ -78,7 +78,7 @@ def results_screen() -> rx.Component:
         rx.cond(
             GameState.words_done > 0,
             rx.fragment(
-                rx.el.h3("Slowest words, by time per letter"),
+                rx.el.h3("Slowest words, time per letter"),
                 _word_list(GameState.slowest, "words-list"),
                 rx.el.details(
                     rx.el.summary("Every word and its time"),

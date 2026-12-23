@@ -125,7 +125,9 @@ class GameState(rx.State):
         ]
         self.words_done = len(timed)
         self.all_words = [_row(item) for item in timed]
-        self.slowest = [_row(item) for item in slowest_words(timed)]
+        self.slowest = [
+            _row((word, seconds / len(word))) for word, seconds in slowest_words(timed)
+        ]
         series = wpm_series(
             [as_count(n) for n in report.get("timeline", [])][: self.seconds]
         )
