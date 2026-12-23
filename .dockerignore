@@ -1,0 +1,9 @@
+# Only what the app needs to run goes into the image.
+*
+!assets
+!reflex.lock
+!typing_game
+!pyproject.toml
+!rxconfig.py
+!uv.lock
+**/__pycache__

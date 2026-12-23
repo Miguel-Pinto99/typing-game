@@ -16,6 +16,10 @@ dev = [
     "pytest-cov>=7",
     "ruff>=0.17",
 ]
+# Only the browser test needs it: see tests/smoke.py.
+e2e = [
+    "playwright>=1.55",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

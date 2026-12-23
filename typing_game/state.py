@@ -1,113 +1,150 @@
-import asyncio
-from time import time
-
 import reflex as rx
 
 from .game import (
-    WORDS_BY_DIFFICULTY,
+    DIFFICULTIES,
+    MODES,
+    accuracy,
+    as_count,
+    best_key,
+    chart_path,
     format_time_taken,
+    load_bests,
+    make_prompts,
     parse_duration,
-    pick_word,
-    remaining_seconds,
+    record_best,
+    slowest_words,
+    words_per_minute,
+    wpm_series,
 )
 
 
-class GameFormState(rx.State):
-    difficulty: rx.Field[str] = rx.field("")
-    duration: rx.Field[str] = rx.field("")
-    remaining_time: rx.Field[float] = rx.field(0)
+class GameState(rx.State):
+    """One game per browser tab.
 
-    game_doing: rx.Field[bool] = rx.field(False)
-    warning: rx.Field[str] = rx.field("")
-    word_to_write: rx.Field[str] = rx.field("")
-    wrote_word: rx.Field[str] = rx.field("")
-    results: rx.Field[list[dict[str, str]]] = rx.field(default_factory=list)
-    show_results: rx.Field[bool] = rx.field(False)
+    The browser runs the clock and colours the letters, so typing never waits for
+    the server. It reports counts, and the scores are worked out here.
+    """
 
-    _duration_seconds: int = 0
-    _start_time: float = 0
-    _word_start_time: float = 0
+    mode: rx.Field[str] = rx.field("words")
+    difficulty: rx.Field[str] = rx.field("Easy")
+    duration: rx.Field[str] = rx.field("30")
+
+    # One of "settings", "playing" or "finished".
+    phase: rx.Field[str] = rx.field("settings")
+    game_id: rx.Field[int] = rx.field(0)
+    prompts: rx.Field[list[str]] = rx.field(default_factory=list)
+    seconds: rx.Field[int] = rx.field(0)
+
+    wpm: rx.Field[int] = rx.field(0)
+    accuracy_text: rx.Field[str] = rx.field("-")
+    words_done: rx.Field[int] = rx.field(0)
+    slowest: rx.Field[list[dict[str, str]]] = rx.field(default_factory=list)
+    all_words: rx.Field[list[dict[str, str]]] = rx.field(default_factory=list)
+    chart: rx.Field[str] = rx.field("")
+    chart_top: rx.Field[int] = rx.field(0)
+    new_best: rx.Field[bool] = rx.field(False)
+
+    bests: str = rx.LocalStorage("{}", name="typing-game-bests", sync=True)
+
+    @rx.var
+    def best_text(self) -> str:
+        key = best_key(self.mode, self.difficulty, self.duration)
+        best = load_bests(self.bests).get(key)
+        if best is None:
+            return "No personal best yet for these settings"
+        return f"Personal best: {best['wpm']} WPM, {best['accuracy']}% accuracy"
+
+    # The setters skip values that are not on offer: they come from the browser.
+    @rx.event
+    def set_mode(self, value: str):
+        if value in MODES:
+            self.mode = value
 
     @rx.event
     def set_difficulty(self, value: str):
-        self.difficulty = value
+        if value in DIFFICULTIES:
+            self.difficulty = value
 
     @rx.event
     def set_duration(self, value: str):
-        self.duration = value
-
-    @rx.event
-    def dismiss_warning(self):
-        self.warning = ""
-
-    @rx.event
-    def reset_game(self):
-        self.reset()
+        if parse_duration(value) is not None:
+            self.duration = value
 
     @rx.event
     def start_game(self):
-        if self.game_doing:
-            return
-        duration = parse_duration(self.duration)
-        if duration is None or self.difficulty not in WORDS_BY_DIFFICULTY:
-            self.warning = "Fill all the inputs"
-            return
-        self.warning = ""
-        self.results = []
-        self.show_results = False
-        self.wrote_word = ""
-        self.word_to_write = pick_word(self.difficulty)
-        self.game_doing = True
-        self._duration_seconds = duration
-        self._start_time = self._word_start_time = time()
-        self.remaining_time = duration
-        return type(self).update_time
+        """Start a game with the current settings, replacing any game in play."""
+        self.game_id += 1
+        self.prompts = make_prompts(self.mode, self.difficulty)
+        self.seconds = parse_duration(self.duration) or 0
+        self.wpm = self.words_done = self.chart_top = 0
+        self.accuracy_text = "-"
+        self.slowest = []
+        self.all_words = []
+        self.chart = ""
+        self.new_best = False
+        self.phase = "playing"
 
     @rx.event
-    def check_answer(self, value: str):
-        # Skip keystrokes that arrive after the game ended or was reset.
-        if not self.game_doing:
+    def show_settings(self):
+        self.phase = "settings"
+        self.prompts = []
+
+    @rx.event
+    def leave_unfinished_game(self):
+        # A reloaded page has lost the clock and the typed text of a game in play.
+        if self.phase == "playing":
+            self.phase = "settings"
+            self.prompts = []
+
+    def _is_current(self, report: dict) -> bool:
+        # Skip reports from a game that was restarted or has already finished.
+        return self.phase == "playing" and report.get("gameId") == self.game_id
+
+    def _score(self, report: dict, seconds: float):
+        self.wpm = words_per_minute(as_count(report.get("correctChars")), seconds)
+        keys = as_count(report.get("keys"))
+        percent = accuracy(min(as_count(report.get("correctKeys")), keys), keys)
+        self.accuracy_text = "-" if percent is None else f"{percent}%"
+        return percent
+
+    @rx.event
+    def report_progress(self, report: dict):
+        if self._is_current(report):
+            millis = as_count(report.get("millis"), self.seconds * 1000)
+            self._score(report, millis / 1000)
+
+    @rx.event
+    def finish_game(self, report: dict):
+        if not self._is_current(report):
             return
-        now = time()
-        if not remaining_seconds(self._start_time, self._duration_seconds, now):
-            self.end_game()
-            return
-        self.wrote_word = value
-        if value != self.word_to_write:
-            return
-        # Send the typed word before clearing it, or the input box keeps it: the
-        # browser ignores a value that goes from "" back to "" in one update.
-        yield
-        self.results.append(
-            {
-                "word": value,
-                "time_taken": format_time_taken(now - self._word_start_time),
-            }
+        percent = self._score(report, self.seconds)
+        timed = [
+            (str(word), float(as_count(millis, self.seconds * 1000)) / 1000)
+            for word, millis in report.get("words", [])
+            if word
+        ]
+        self.words_done = len(timed)
+        self.all_words = [_row(item) for item in timed]
+        self.slowest = [
+            _row((word, seconds / len(word))) for word, seconds in slowest_words(timed)
+        ]
+        series = wpm_series(
+            [as_count(n) for n in report.get("timeline", [])][: self.seconds]
         )
-        self.wrote_word = ""
-        self.word_to_write = pick_word(self.difficulty, previous=value)
-        self._word_start_time = now
+        self.chart = chart_path(series)
+        self.chart_top = max(series, default=0)
+        stored = record_best(
+            self.bests,
+            best_key(self.mode, self.difficulty, self.duration),
+            self.wpm,
+            percent or 0,
+        )
+        if stored is not None:
+            self.bests = stored
+            self.new_best = True
+        self.prompts = []
+        self.phase = "finished"
 
-    @rx.event
-    def end_game(self):
-        self.wrote_word = ""
-        self.remaining_time = 0
-        self.game_doing = False
-        self.show_results = True
 
-    @rx.event(background=True)
-    async def update_time(self):
-        async with self:
-            start_time = self._start_time
-        while True:
-            async with self:
-                # Stop a timer left behind by Reset or by a new game.
-                if not self.game_doing or self._start_time != start_time:
-                    return
-                self.remaining_time = remaining_seconds(
-                    start_time, self._duration_seconds, time()
-                )
-                if not self.remaining_time:
-                    self.end_game()
-                    return
-            await asyncio.sleep(0.1)
+def _row(item: tuple[str, float]) -> dict[str, str]:
+    return {"word": item[0], "time_taken": format_time_taken(item[1])}
