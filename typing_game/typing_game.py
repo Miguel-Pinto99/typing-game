@@ -1,8 +1,7 @@
-"""Welcome to Reflex! This file outlines the steps to create a basic app."""
-
 import reflex as rx
-from .components.header import header
+
 from .components.game_form import game_form
+from .components.header import header
 
 
 def index() -> rx.Component:

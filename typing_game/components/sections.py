@@ -1,6 +1,9 @@
 import reflex as rx
 
-style1 = {
+from ..game import DURATIONS, WORDS_BY_DIFFICULTY
+from ..state import GameFormState
+
+TITLE_STYLE = {
     "color": "white",
     "font_family": "Comic Sans MS",
     "border_radius": "10px",
@@ -10,77 +13,64 @@ style1 = {
 }
 
 
-def render_warning_card(
-    obj_class, icon_color: str, icon_tag: str, message: str, text_color: str
-) -> rx.Component:
+def render_warning_card(state: type[GameFormState]) -> rx.Component:
     return rx.card(
         rx.hstack(
-            dynamic_icon(icon_tag, icon_color),
+            # Skip the mypy check: it takes the lazily loaded rx.icon for a module.
+            rx.icon("triangle-alert", color="orange"),  # type: ignore[operator]
             rx.text(
-                message,
-                color=text_color,
+                state.warning,
+                color="orange",
                 align="left",
                 text_wrap="wrap",
             ),
-            rx.icon(
+            rx.icon(  # type: ignore[operator]
                 tag="circle-x",
-                color=icon_color,
+                color="orange",
                 cursor="pointer",
-                on_click=obj_class.set_warning(False, "", "", "", ""),
+                on_click=state.dismiss_warning,
             ),
             align="center",
             justify="between",
         ),
         border_width="1px",
-        border_color=icon_color,
+        border_color="orange",
     )
 
 
-def dynamic_icon(icon_name: str, icon_color: str):
-    return rx.match(
-        icon_name,
-        ("triangle-alert", rx.icon("triangle-alert", color=icon_color)),
-        ("circle-check-big", rx.icon("circle-check-big", color=icon_color)),
-    )
-
-
-def render_instructions_card():
-    return (
-        rx.card(
-            rx.text("Instructions", style=style1),
-            rx.divider(),
+def render_instructions_card() -> rx.Component:
+    return rx.card(
+        rx.text("Instructions", style=TITLE_STYLE),
+        rx.divider(),
+        rx.spacer(height="10px"),
+        rx.list.ordered(
+            rx.list.item("Enter the game difficulty."),
             rx.spacer(height="10px"),
-            rx.list.ordered(
-                rx.list.item("Enter the game difficulty."),
-                rx.spacer(height="10px"),
-                rx.list.item("Enter the duration for the game (in seconds)."),
-                rx.spacer(height="10px"),
-                rx.list.item("Click 'Start Game' to begin."),
-                rx.spacer(height="10px"),
-                rx.list.item(
-                    "Type the displayed word as quickly and accurately as possible."
-                ),
-                rx.spacer(height="10px"),
-                rx.list.item("The game will end when the time is up."),
-                rx.spacer(height="10px"),
-                rx.list.item(
-                    "Your performance will be displayed at the end of the game."
-                ),
-                align="left",
-                spacing="1",
-                height="100%",
+            rx.list.item("Enter the duration for the game (in seconds)."),
+            rx.spacer(height="10px"),
+            rx.list.item("Click 'Start' to begin."),
+            rx.spacer(height="10px"),
+            rx.list.item(
+                "Type the displayed word as quickly and accurately as possible."
             ),
+            rx.spacer(height="10px"),
+            rx.list.item("The game will end when the time is up."),
+            rx.spacer(height="10px"),
+            rx.list.item("Your performance will be displayed at the end of the game."),
+            align="left",
+            spacing="1",
+            height="100%",
         ),
     )
 
 
-def render_btns_card(state: rx.State) -> rx.Component:
+def render_btns_card(state: type[GameFormState]) -> rx.Component:
     return rx.card(
         rx.hstack(
             rx.button(
                 "Start",
                 variant="solid",
-                on_click=[state.start_game, state.update_time],
+                on_click=state.start_game,
                 loading=state.game_doing,
             ),
             rx.button(
@@ -97,7 +87,7 @@ def render_btns_card(state: rx.State) -> rx.Component:
     )
 
 
-def render_time_text(state: rx.State) -> rx.Component:
+def render_time_text(state: type[GameFormState]) -> rx.Component:
     return rx.text(
         f"Time remaining: {state.remaining_time}",
         font_size="1.5em",
@@ -105,7 +95,7 @@ def render_time_text(state: rx.State) -> rx.Component:
     )
 
 
-def render_words_card(state: rx.State) -> rx.Component:
+def render_words_card(state: type[GameFormState]) -> rx.Component:
     return rx.card(
         rx.grid(
             rx.text(
@@ -138,13 +128,13 @@ def render_words_card(state: rx.State) -> rx.Component:
     )
 
 
-def render_options_card(state: rx.State) -> rx.Component:
+def render_options_card(state: type[GameFormState]) -> rx.Component:
     return rx.vstack(
         rx.card(
             rx.grid(
                 rx.text("Difficulty"),
                 rx.select(
-                    ["Easy", "Medium", "Hard"],
+                    list(WORDS_BY_DIFFICULTY),
                     value=state.difficulty,
                     on_change=state.set_difficulty,
                     disabled=state.game_doing,
@@ -152,7 +142,7 @@ def render_options_card(state: rx.State) -> rx.Component:
                 ),
                 rx.text("Duration"),
                 rx.select(
-                    ["10", "30", "60", "90", "120"],
+                    DURATIONS,
                     value=state.duration,
                     on_change=state.set_duration,
                     disabled=state.game_doing,
@@ -168,7 +158,7 @@ def render_options_card(state: rx.State) -> rx.Component:
     )
 
 
-def render_results_card(results: list[dict]) -> rx.Component:
+def render_results_card(results: rx.Var) -> rx.Component:
     return rx.card(
         rx.vstack(
             rx.text("Results"),

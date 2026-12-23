@@ -1,10 +1,33 @@
 [project]
 name = "typing-game"
 version = "0.1.0"
-description = "Add your description here"
+description = "Typing speed and accuracy game built with Reflex"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "readchar>=4.2.1",
-    "reflex>=0.6.8",
+    "reflex==0.12.1.post1",
 ]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4",
+    "mypy>=1.19",
+    "pytest>=8",
+    "pytest-cov>=7",
+    "ruff>=0.17",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--cov=typing_game --cov-report=term-missing"
+
+[tool.coverage.report]
+fail_under = 80
+
+[tool.ruff.lint]
+select = ["A", "B", "E", "F", "I", "N", "RUF", "SIM", "UP", "W"]
+
+[tool.mypy]
+files = ["typing_game", "tests", "rxconfig.py"]
+check_untyped_defs = true
