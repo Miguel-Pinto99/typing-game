@@ -1,37 +1,26 @@
 [project]
 name = "typing-game"
 version = "0.1.0"
-description = "Typing speed and accuracy game built with Reflex"
+description = "Typing speed and accuracy game that runs in the browser"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = [
-    "reflex==0.12.1.post1",
-]
 
+# The game is plain HTML, CSS and JavaScript: Python only tests it.
 [dependency-groups]
 dev = [
     "pre-commit>=4",
     "mypy>=1.19",
-    "pytest>=8",
-    "pytest-cov>=7",
-    "ruff>=0.17",
-]
-# Only the browser test needs it: see tests/smoke.py.
-e2e = [
     "playwright>=1.55",
+    "pytest>=8",
+    "ruff>=0.17",
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
 testpaths = ["tests"]
-addopts = "--cov=typing_game --cov-report=term-missing"
-
-[tool.coverage.report]
-fail_under = 80
 
 [tool.ruff.lint]
 select = ["A", "B", "E", "F", "I", "N", "RUF", "SIM", "UP", "W"]
 
 [tool.mypy]
-files = ["typing_game", "tests", "rxconfig.py"]
+files = ["tests"]
 check_untyped_defs = true

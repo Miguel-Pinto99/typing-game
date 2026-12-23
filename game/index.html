@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Typing Game</title>
+	<meta name="description" content="Type words or short sentences against the clock, and see your speed, accuracy and slowest words.">
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="Typing Game">
+	<meta property="og:description" content="Type words or short sentences against the clock, and see your speed, accuracy and slowest words.">
+	<!-- Chat apps fetch these from outside the page, so they must be full addresses. -->
+	<meta property="og:url" content="https://dr-pintas.github.io/typing-game/">
+	<meta property="og:image" content="https://dr-pintas.github.io/typing-game/preview.png">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="The Typing Game during a game, with a sentence being typed">
+	<meta name="twitter:card" content="summary_large_image">
+	<link rel="icon" href="icon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="styles.css">
+	<script src="js/theme.js"></script>
+	<script type="module" src="js/main.js"></script>
+</head>
+<body>
+	<div class="page">
+		<header class="header">
+			<h1 class="brand"><span class="keycap" aria-hidden="true">T</span>Typing Game</h1>
+			<button type="button" class="button ghost" id="theme">Dark theme</button>
+		</header>
+		<main>
+			<noscript><p class="panel">The game needs JavaScript.</p></noscript>
+
+			<section class="panel" id="settings" aria-label="Settings">
+				<p class="lead">Type what you see before the time runs out.</p>
+				<form id="settings-form">
+				<fieldset>
+					<legend>Mode</legend>
+					<div class="segments">
+						<label><input type="radio" name="mode" value="words" checked><span>Single words</span></label>
+						<label><input type="radio" name="mode" value="sentences"><span>Short sentences</span></label>
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>Difficulty</legend>
+					<div class="segments">
+						<label><input type="radio" name="difficulty" value="Easy" checked><span>Easy</span></label>
+						<label><input type="radio" name="difficulty" value="Medium"><span>Medium</span></label>
+						<label><input type="radio" name="difficulty" value="Hard"><span>Hard</span></label>
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>Duration in seconds</legend>
+					<div class="segments">
+						<label><input type="radio" name="duration" value="10"><span>10</span></label>
+						<label><input type="radio" name="duration" value="30" checked><span>30</span></label>
+						<label><input type="radio" name="duration" value="60"><span>60</span></label>
+						<label><input type="radio" name="duration" value="90"><span>90</span></label>
+						<label><input type="radio" name="duration" value="120"><span>120</span></label>
+					</div>
+				</fieldset>
+					<p class="best" id="best">No personal best yet for these settings</p>
+					<button type="submit" class="button" id="start" disabled>Start</button>
+				</form>
+				<p class="hint" id="load-error" role="alert" hidden>The word lists did not load. Reload the page.</p>
+				<p class="hint">Keyboard: Tab and arrow keys choose, Enter starts, Esc restarts a game.</p>
+			</section>
+
+			<div id="play" hidden>
+				<section class="panel" aria-label="Game">
+					<dl class="stats">
+						<div class="stat"><dt>Time left</dt><dd id="time-left"></dd></div>
+						<div class="stat"><dt>WPM</dt><dd id="live-wpm">0</dd></div>
+						<div class="stat"><dt>Accuracy</dt><dd id="live-accuracy">-</dd></div>
+						<div class="stat"><dt>Words</dt><dd id="live-words">0</dd></div>
+					</dl>
+					<progress id="progress" max="1" value="0" aria-label="Time used"></progress>
+					<div class="typing" id="typing">
+						<p class="prompt" id="prompt" aria-hidden="true"></p>
+						<p class="sr-only" id="prompt-text" aria-live="polite"></p>
+						<input id="answer" type="text" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false">
+						<p class="hint" id="hint"></p>
+					</div>
+				</section>
+				<div class="actions">
+					<button type="button" class="button ghost" id="restart">Restart (Esc)</button>
+					<button type="button" class="button ghost" data-settings>Change settings</button>
+				</div>
+			</div>
+
+			<section class="panel results" id="results" tabindex="-1" aria-label="Results" hidden>
+				<h2>Time is up</h2>
+				<p class="badge" id="new-best" hidden>New personal best!</p>
+				<dl class="stats">
+					<div class="stat"><dt>WPM</dt><dd id="final-wpm">0</dd></div>
+					<div class="stat"><dt>Accuracy</dt><dd id="final-accuracy">-</dd></div>
+					<div class="stat"><dt>Words done</dt><dd id="final-words">0</dd></div>
+				</dl>
+				<p class="best" id="result-best"></p>
+				<div class="actions">
+					<button type="button" class="button" id="again">Play again (Enter)</button>
+					<button type="button" class="button ghost" data-settings>Change settings</button>
+				</div>
+				<figure class="chart">
+					<figcaption>Average WPM so far, second by second</figcaption>
+					<div class="axis-y"><span id="chart-top"></span><span>0</span></div>
+					<svg viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Line chart of words per minute during the game"><path id="chart-line"></path></svg>
+					<div class="axis-x"><span>start</span><span id="chart-end"></span></div>
+				</figure>
+				<div id="word-lists">
+					<h3>Slowest words, by time per letter</h3>
+					<ol class="words-list" id="slowest"></ol>
+					<details>
+						<summary>Every word and its time</summary>
+						<ol class="words-list all" id="all-words"></ol>
+					</details>
+				</div>
+				<p class="hint" id="no-words" hidden>No word was finished this time.</p>
+			</section>
+		</main>
+	</div>
+</body>
+</html>
