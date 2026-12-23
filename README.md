@@ -5,13 +5,7 @@ A browser game, written in Python, that measures how fast you type.
 ## 📝 Description
 Type single words or short sentences before the time runs out, then see your speed, accuracy and slowest words.
 
-
-https://github.com/user-attachments/assets/f5adc3b6-4f86-4835-9fc8-51bdfaf0ffb0
-
-
 ![A sentence being typed, with the time left, words per minute, accuracy and words done above it](docs/screenshot.png)
-
-The video above shows the earlier design.
 
 ## ✨ Features
 - Single words or short sentences, three difficulty levels and five durations (10 to 120 seconds)
