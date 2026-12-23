@@ -1,7 +1,7 @@
 # typing-game
 A browser game, written in Python, that measures how fast you type.
 
-[![CI](https://github.com/Miguel-Pinto99/typing-game/actions/workflows/ci.yml/badge.svg)](https://github.com/Miguel-Pinto99/typing-game/actions/workflows/ci.yml) [![CodeQL](https://github.com/Miguel-Pinto99/typing-game/actions/workflows/codeql.yml/badge.svg)](https://github.com/Miguel-Pinto99/typing-game/actions/workflows/codeql.yml) ![Python 3.13](https://img.shields.io/badge/python-3.13-blue?style=flat) ![Reflex 0.12](https://img.shields.io/badge/Reflex-0.12-6b63f6?style=flat) ![uv](https://img.shields.io/badge/uv-managed-de5fe9?style=flat) ![Ruff](https://img.shields.io/badge/lint-Ruff-d7ff64?style=flat)
+[![CI](https://github.com/dr-pintas/typing-game/actions/workflows/ci.yml/badge.svg)](https://github.com/dr-pintas/typing-game/actions/workflows/ci.yml) [![CodeQL](https://github.com/dr-pintas/typing-game/actions/workflows/codeql.yml/badge.svg)](https://github.com/dr-pintas/typing-game/actions/workflows/codeql.yml) ![Python 3.13](https://img.shields.io/badge/python-3.13-blue?style=flat) ![Reflex 0.12](https://img.shields.io/badge/Reflex-0.12-6b63f6?style=flat) ![uv](https://img.shields.io/badge/uv-managed-de5fe9?style=flat) ![Ruff](https://img.shields.io/badge/lint-Ruff-d7ff64?style=flat)
 ## 📝 Description
 Type single words or short sentences before the time runs out, then see your speed, accuracy and slowest words.
 
@@ -52,7 +52,7 @@ flowchart LR
 You need Git and Python with `pip`. uv downloads Python 3.13 if you do not have it.
 
 ```bash
-git clone https://github.com/Miguel-Pinto99/typing-game.git
+git clone https://github.com/dr-pintas/typing-game.git
 cd typing-game
 pip install uv
 uv run reflex run
@@ -89,5 +89,5 @@ uv run --group e2e python tests/smoke.py
 | Workflow | What it does |
 |---|---|
 | CI | Lint, types, tests with a coverage summary, frontend build, dependency audit, and a game played in the Docker image |
-| CI, on `main` and `v*` tags | After all of the above, publishes the image to `ghcr.io/miguel-pinto99/typing-game`. A tag also creates a GitHub Release |
+| CI, on `main` and `v*` tags | After all of the above, publishes the image to `ghcr.io/dr-pintas/typing-game`. A tag also creates a GitHub Release |
 | CodeQL | Security analysis on pushes to `main`, pull requests and weekly |
