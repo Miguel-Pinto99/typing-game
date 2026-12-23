@@ -1,0 +1,38 @@
+name: Pages
+
+on:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+# Never cancel a deployment half way; only the newest one waits its turn.
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+jobs:
+    checks:
+        uses: ./.github/workflows/ci.yml
+
+    deploy:
+        needs: checks
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/upload-pages-artifact@v5
+              with:
+                  path: game
+            - uses: actions/deploy-pages@v5
+              id: deploy

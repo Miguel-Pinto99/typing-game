@@ -3,16 +3,15 @@ name: CI
 on:
     push:
         branches: [main]
-        tags: ["v*"]
     pull_request:
+    workflow_call:
 
 permissions:
     contents: read
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
-    # A newer push replaces the checks of a pull request, never a publication.
-    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    cancel-in-progress: true
 
 jobs:
     lint:
@@ -28,34 +27,25 @@ jobs:
               with:
                   path: ~/.cache/pre-commit
                   key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml', '.python-version') }}
-            # The type check reads the browser test, so it needs its library too.
-            - run: uv sync --locked --group e2e
+            - run: uv sync --locked
             - run: uv run pre-commit run --all-files --show-diff-on-failure
 
+    # The game rules, with Node's own test runner.
     test:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
               with:
                   persist-credentials: false
-            - uses: astral-sh/setup-uv@v10.4.2
+            - uses: actions/setup-node@v7
               with:
-                  enable-cache: true
-            - run: uv sync --locked
-            - run: uv run pytest --cov-report=markdown:coverage.md
-            - run: cat coverage.md >> "$GITHUB_STEP_SUMMARY"
-
-    build:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  persist-credentials: false
-            - uses: astral-sh/setup-uv@v10.4.2
-              with:
-                  enable-cache: true
-            - run: uv sync --locked
-            - run: uv run reflex export --no-zip
+                  node-version: 24
+            - name: Test the rules, all of them covered
+              run: >-
+                  node --test --experimental-test-coverage
+                  --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
+                  --test-reporter=spec --test-reporter-destination=stdout
+                  "tests/rules/*.test.js"
 
     audit:
         runs-on: ubuntu-latest
@@ -69,10 +59,10 @@ jobs:
             - run: uv export --locked --all-groups --no-emit-project -o requirements-audit.txt
             - run: uvx pip-audit --require-hashes --disable-pip -r requirements-audit.txt
 
-    # Build the image, start it and play the game in it with a real browser.
+    # Play the game in a real browser.
     smoke:
         runs-on: ubuntu-latest
-        timeout-minutes: 15
+        timeout-minutes: 10
         steps:
             - uses: actions/checkout@v7
               with:
@@ -80,55 +70,5 @@ jobs:
             - uses: astral-sh/setup-uv@v10.4.2
               with:
                   enable-cache: true
-            - run: docker build -t typing-game:ci .
-            - run: docker run -d --name typing-game -p 8000:8000 typing-game:ci
-            - name: Wait for the app to answer
-              run: curl --fail --silent --show-error --output /dev/null --retry 60 --retry-delay 3 --retry-all-errors http://localhost:8000/
-            - run: uv sync --locked --group e2e
-            - run: uv run --group e2e python tests/smoke.py
-              env:
-                  APP_URL: http://localhost:8000
-            - if: failure()
-              run: docker logs typing-game
-
-    publish:
-        if: github.event_name == 'push'
-        needs: [lint, test, build, audit, smoke]
-        runs-on: ubuntu-latest
-        timeout-minutes: 15
-        permissions:
-            contents: read
-            packages: write
-        env:
-            IMAGE: ghcr.io/${{ github.repository }}
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  persist-credentials: false
-            - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-              env:
-                  TOKEN: ${{ github.token }}
-            # A version tag is published as that version and as latest; main as main.
-            - name: Build and push
-              run: |
-                  if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-                      tags=("$GITHUB_REF_NAME" latest)
-                  else
-                      tags=(main)
-                  fi
-                  for tag in "${tags[@]}"; do
-                      docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE:$tag" .
-                      docker push "$IMAGE:$tag"
-                  done
-
-    release:
-        if: github.ref_type == 'tag'
-        needs: publish
-        runs-on: ubuntu-latest
-        timeout-minutes: 5
-        permissions:
-            contents: write
-        steps:
-            - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
-              env:
-                  GH_TOKEN: ${{ github.token }}
+            - run: uv sync --locked
+            - run: uv run pytest

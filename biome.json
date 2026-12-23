@@ -1,0 +1,12 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+	"files": {
+		"includes": ["game/**", "tests/**", "biome.json", "package.json"]
+	},
+	"linter": {
+		"rules": {
+			"preset": "recommended",
+			"complexity": { "noImportantStyles": "off" }
+		}
+	}
+}
